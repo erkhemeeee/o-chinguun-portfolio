@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   BrowserRouter,
   Link,
@@ -35,6 +35,7 @@ import {
   FileDown,
   Globe,
   Image as ImageIcon,
+  Images,
   LayoutGrid,
   List,
   LogOut,
@@ -50,6 +51,8 @@ import {
   Upload,
   User,
   Video,
+  Volume2,
+  VolumeX,
   X,
 } from "lucide-react";
 import { auth, db } from "./firebase";
@@ -57,6 +60,145 @@ import { initialAchievements } from "./data/initialAchievements";
 import { compressImageToBase64 } from "./utils/imageCompress";
 
 const APP_MODE = import.meta.env.VITE_APP_MODE || "public";
+
+const I18N = {
+  mn: {
+    brandFirst: "О.",
+    brandLast: "ЧИНГҮҮН",
+    navHome: "Нүүр",
+    navAchievements: "Амжилтууд",
+    navCollaborate: "Хамтрах",
+    navAdmin: "Удирдлага",
+    heroBtnCollab: "Хамтран ажиллах",
+    heroBtnAll: "Бүх амжилт",
+    soundOn: "Дуу нээх",
+    soundOff: "Дуу хаах",
+    statAch: "Бүртгэгдсэн амжилт",
+    statYears: "Идэвхтэй он жилүүд",
+    statCountries: "Олон улсын тайз",
+    statCountriesVal: "4 улс",
+    statTypes: "Эвент, тэмцээн, ТВ",
+    statTypesVal: "8 төрөл",
+    bioTitle: "Хувийн хэрэг ба товч танилцуулга",
+    bioSub: "Сургууль, харьяалал болон уран бүтээлийн товч намтар",
+    lblNameAge: "Овог, нэр / Нас",
+    lblSchoolGrade: "Сургууль / Анги",
+    lblAgency: "Агентлаг / Клуб",
+    ageSuffix: "настай",
+    galleryTitle: "Хувийн галерей",
+    gallerySub: "Тайзны ард, бэлтгэл болон студийн хөрөг зургууд",
+    featuredTitle: "Онцлох амжилтууд",
+    featuredSub: "Дарж дотогш орон бүх мэдээлэл, зургийн цомог болон бичлэгийг үзнэ үү",
+    viewAll: "Бүгдийг харах →",
+    collabTitle: "Холбоо барих & Хамтран ажиллах",
+    collabSub: "Эвент, тоглолт, брэнд хамтын ажиллагаа болон ТВ нэвтрүүлгийн урилгыг доорх сувгуудаар шууд холбогдон өгөх боломжтой.",
+    ownPhone: "Өөрийн утас",
+    parentPhone: "Эцэг эхийн утас",
+    emailLbl: "И-мэйл",
+    socialsLbl: "Сошиал хаягууд",
+    sendProposalTitle: "Шууд санал илгээх",
+    sentSuccess: "Таны санал амжилттай илгээгдлээ!",
+    fName: "Таны нэр *",
+    fOrg: "Байгууллага / Төсөл",
+    fContact: "Утас эсвэл И-мэйл *",
+    fType: "Хамтран ажиллах төрөл",
+    fMsg: "Дэлгэрэнгүй мэдээлэл *",
+    fSend: "Санал илгээх",
+    fSending: "Илгээж байна...",
+    achTitle: "Амжилтуудын цомог",
+    achTotal: "Нийт",
+    achFiltered: "Шүүсэн",
+    searchPh: "Нэр, шагнал, байршлаар хайх...",
+    allYears: "Бүх он",
+    allScopes: "Бүх хамрах хүрээ",
+    allTypes: "Бүх төрөл",
+    detailsArrow: "Дэлгэрэнгүй →",
+    backAll: "Бүх амжилт руу буцах",
+    back: "Буцах",
+    notFound: "Амжилт олдсонгүй.",
+    verified: "Баталгаажсан",
+    lblType: "Төрөл",
+    lblDate: "Огноо",
+    lblScope: "Хамрах хүрээ",
+    lblAward: "Авсан шагнал / Үр дүн",
+    lblLocation: "Байршил / Хаана болсон",
+    lblCategory: "Ангилал / Чиглэл",
+    lblNote: "Нэмэлт тайлбар, онцлог",
+    noNote: "Нэмэлт тайлбар хараахан оруулаагүй байна.",
+    watchLink: "Бичлэг / Холбоос үзэх",
+    albumTitle: "Зургийн цомог",
+    noPhotos: "Энэ амжилтад одоогоор зураг оруулаагүй байна.",
+    footerText: "Очирпүрэвийн Чингүүн — Албан ёсны портфолио",
+  },
+  en: {
+    brandFirst: "O.",
+    brandLast: "CHINGUUN",
+    navHome: "Home",
+    navAchievements: "Achievements",
+    navCollaborate: "Contact",
+    navAdmin: "Admin",
+    heroBtnCollab: "Collaborate",
+    heroBtnAll: "All Achievements",
+    soundOn: "Sound on",
+    soundOff: "Mute",
+    statAch: "Recorded achievements",
+    statYears: "Active years",
+    statCountries: "International stages",
+    statCountriesVal: "4 countries",
+    statTypes: "Events, contests, TV",
+    statTypesVal: "8 types",
+    bioTitle: "Profile & Biography",
+    bioSub: "School, affiliation, and artistic summary",
+    lblNameAge: "Full Name / Age",
+    lblSchoolGrade: "School / Grade",
+    lblAgency: "Agency / Club",
+    ageSuffix: "y/o",
+    galleryTitle: "Personal Gallery",
+    gallerySub: "Studio portraits, rehearsal, and behind-the-scenes photos",
+    featuredTitle: "Featured Achievements",
+    featuredSub: "Click any card to view full details, photo gallery, and video",
+    viewAll: "View all →",
+    collabTitle: "Contact & Collaboration",
+    collabSub: "Reach out directly for events, performances, brand collaborations, or TV invitations.",
+    ownPhone: "Direct phone",
+    parentPhone: "Parent phone",
+    emailLbl: "Email",
+    socialsLbl: "Social profiles",
+    sendProposalTitle: "Send a Proposal",
+    sentSuccess: "Your inquiry has been sent successfully!",
+    fName: "Your name *",
+    fOrg: "Organization / Project",
+    fContact: "Phone or Email *",
+    fType: "Collaboration type",
+    fMsg: "Details *",
+    fSend: "Send Inquiry",
+    fSending: "Sending...",
+    achTitle: "Achievements Archive",
+    achTotal: "Total",
+    achFiltered: "Filtered",
+    searchPh: "Search by title, award, location...",
+    allYears: "All years",
+    allScopes: "All scopes",
+    allTypes: "All types",
+    detailsArrow: "Details →",
+    backAll: "Back to achievements",
+    back: "Back",
+    notFound: "Achievement not found.",
+    verified: "Verified",
+    lblType: "Type",
+    lblDate: "Date",
+    lblScope: "Scope",
+    lblAward: "Award / Result",
+    lblLocation: "Location / Venue",
+    lblCategory: "Category / Style",
+    lblNote: "Notes & Highlights",
+    noNote: "No additional notes yet.",
+    watchLink: "Watch Video / Open Link",
+    albumTitle: "Photo Gallery",
+    noPhotos: "No photos uploaded for this achievement yet.",
+    footerText: "Ochirpurev Chinguun — Official Portfolio",
+  },
+};
 
 const CATEGORIES = [
   "Бүгд",
@@ -89,21 +231,31 @@ const SCOPES = [
 
 const DEFAULT_HERO = {
   badge: "14 настай • Монгол бүжигчин, тайзны уран бүтээлч",
+  badgeEn: "",
   title: "Очирпүрэвийн",
+  titleEn: "",
   highlight: "Чингүүн",
+  highlightEn: "",
   subtitle:
     "Үндэсний бүжиг, бие биелгээ, спорт бүжиг (Стандарт, Латин Америк) болон олон улсын тайзны уралдаануудад Монголоо төлөөлөн оролцож, олон улсын алтан цом, гран-при хүртсэн залуу уран бүтээлч.",
+  subtitleEn: "",
   tagTitle: "Олон улсын наадмын ялагч",
+  tagTitleEn: "",
   tagSub: "БНСУ • Шанхай • Хөх хот • Бали",
+  tagSubEn: "",
   heroImage: "",
+  bannerVideoUrl: "",
 };
 
 const DEFAULT_PROFILE = {
   fullName: "Очирпүрэв Чингүүн",
+  fullNameEn: "",
   age: "14",
   school: "—",
+  schoolEn: "",
   grade: "—",
   agency: "—",
+  agencyEn: "",
   phone: "",
   parentPhone: "",
   email: "",
@@ -111,14 +263,43 @@ const DEFAULT_PROFILE = {
   tiktokUrl: "",
   instagramUrl: "",
   bio: "Үндэсний бүжиг, бие биелгээ, спорт бүжиг (Стандарт, Латин Америк) болон тайзны урлагаар тууштай хичээллэж, дотоод болон олон улсын уралдаан наадмуудад Монгол Улсаа төлөөлөн амжилттай оролцож буй сурагч.",
+  bioEn: "",
   documentOrg: "МОНГОЛЫН СУРАГЧДЫН ХОЛБООНД",
   documentTitle: "СУРАГЧИЙН ХУВИЙН ХЭРЭГ, АМЖИЛТЫН ТОДОРХОЙЛОЛТ",
 };
+
+function pickLang(lang, mnVal, enVal) {
+  if (lang === "en" && enVal && String(enVal).trim() !== "") return enVal;
+  return mnVal || "";
+}
 
 function getImages(item) {
   if (Array.isArray(item.images) && item.images.length > 0) return item.images;
   if (item.imageUrl) return [item.imageUrl];
   return [];
+}
+
+function extractYouTubeId(url) {
+  if (!url) return null;
+  try {
+    const trimmed = url.trim();
+    const shortMatch = trimmed.match(/youtu\.be\/([a-zA-Z0-9_-]{6,})/);
+    if (shortMatch) return shortMatch[1];
+    const shortsMatch = trimmed.match(/youtube\.com\/shorts\/([a-zA-Z0-9_-]{6,})/);
+    if (shortsMatch) return shortsMatch[1];
+    const watchMatch = trimmed.match(/[?&]v=([a-zA-Z0-9_-]{6,})/);
+    if (watchMatch) return watchMatch[1];
+    const embedMatch = trimmed.match(/youtube\.com\/embed\/([a-zA-Z0-9_-]{6,})/);
+    if (embedMatch) return embedMatch[1];
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function getYouTubeEmbedUrl(url) {
+  const id = extractYouTubeId(url);
+  return id ? `https://www.youtube.com/embed/${id}` : null;
 }
 
 function getScope(item) {
@@ -141,6 +322,117 @@ function getScope(item) {
   if (text.includes("сбд") || text.includes("схд") || text.includes("дүүрэг"))
     return "Дүүргийн";
   return "Улсын хэмжээнд";
+}
+
+function HeroBgVideo({ videoUrl, lang }) {
+  const t = I18N[lang];
+  const videoId = extractYouTubeId(videoUrl);
+  const playerRef = useRef(null);
+  const [muted, setMuted] = useState(true);
+  const containerId = useMemo(
+    () => `hero-yt-${videoId || "none"}`,
+    [videoId]
+  );
+
+  useEffect(() => {
+    if (!videoId) return;
+
+    const initPlayer = () => {
+      if (!window.YT || !window.YT.Player) return;
+      if (playerRef.current) {
+        try {
+          playerRef.current.destroy();
+        } catch {}
+      }
+      const p = new window.YT.Player(containerId, {
+        videoId,
+        playerVars: {
+          autoplay: 1,
+          mute: 1,
+          loop: 1,
+          playlist: videoId,
+          controls: 0,
+          disablekb: 1,
+          modestbranding: 1,
+          rel: 0,
+          playsinline: 1,
+          fs: 0,
+          iv_load_policy: 3,
+        },
+        events: {
+          onReady: (e) => {
+            e.target.mute();
+            e.target.playVideo();
+          },
+          onStateChange: (e) => {
+            if (e.data === window.YT.PlayerState.ENDED) {
+              e.target.playVideo();
+            }
+          },
+        },
+      });
+      playerRef.current = p;
+    };
+
+    if (window.YT && window.YT.Player) {
+      initPlayer();
+    } else {
+      const existing = document.getElementById("yt-iframe-api");
+      if (!existing) {
+        const tag = document.createElement("script");
+        tag.id = "yt-iframe-api";
+        tag.src = "https://www.youtube.com/iframe_api";
+        document.body.appendChild(tag);
+      }
+      const prevReady = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = () => {
+        if (typeof prevReady === "function") prevReady();
+        initPlayer();
+      };
+    }
+
+    return () => {
+      if (playerRef.current && typeof playerRef.current.destroy === "function") {
+        try {
+          playerRef.current.destroy();
+        } catch {}
+        playerRef.current = null;
+      }
+    };
+  }, [videoId, containerId]);
+
+  const toggleSound = () => {
+    const p = playerRef.current;
+    if (!p) return;
+    if (muted) {
+      p.unMute();
+      p.setVolume(100);
+      p.playVideo();
+      setMuted(false);
+    } else {
+      p.mute();
+      setMuted(true);
+    }
+  };
+
+  if (!videoId) return null;
+
+  return (
+    <>
+      <div className="hero-bg-video-wrap" aria-hidden="true">
+        <div id={containerId} className="hero-bg-video" />
+      </div>
+      <button
+        type="button"
+        className="hero-sound-btn"
+        onClick={toggleSound}
+        aria-label={muted ? "Unmute background video" : "Mute background video"}
+      >
+        {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+        <span>{muted ? t.soundOn : t.soundOff}</span>
+      </button>
+    </>
+  );
 }
 
 function OfficialPdfDocument({ profile, hero, achievements }) {
@@ -228,30 +520,47 @@ function OfficialPdfDocument({ profile, hero, achievements }) {
   );
 }
 
-function Navbar() {
+function Navbar({ lang, setLang }) {
+  const t = I18N[lang];
   return (
     <header className="nav no-print">
       <div className="container nav-inner">
         <Link to="/" className="brand">
-          О.<span>ЧИНГҮҮН</span>
+          {t.brandFirst}<span>{t.brandLast}</span>
         </Link>
         <nav className="nav-links">
           {APP_MODE === "admin" ? (
             <>
-              <Link to="/">Удирдлага</Link>
-              <Link to="/preview">Нүүр</Link>
-              <Link to="/achievements">Амжилтууд</Link>
+              <Link to="/">{t.navAdmin}</Link>
+              <Link to="/preview">{t.navHome}</Link>
+              <Link to="/achievements">{t.navAchievements}</Link>
               <span className="pill pill-gold">Admin</span>
             </>
           ) : (
             <>
-              <Link to="/">Нүүр</Link>
-              <Link to="/achievements">Амжилтууд</Link>
+              <Link to="/">{t.navHome}</Link>
+              <Link to="/achievements">{t.navAchievements}</Link>
               <a href="/#collaborate" className="btn btn-primary btn-sm">
-                Хамтрах
+                {t.navCollaborate}
               </a>
             </>
           )}
+          <div className="lang-toggle" aria-label="Language switch">
+            <button
+              type="button"
+              className={lang === "mn" ? "active" : ""}
+              onClick={() => setLang("mn")}
+            >
+              MN
+            </button>
+            <button
+              type="button"
+              className={lang === "en" ? "active" : ""}
+              onClick={() => setLang("en")}
+            >
+              EN
+            </button>
+          </div>
         </nav>
       </div>
     </header>
@@ -259,8 +568,10 @@ function Navbar() {
 }
 
 /* ================= PUBLIC HERO + PORTFOLIO ================= */
-function PortfolioHome({ achievements, hero, profile }) {
+function PortfolioHome({ achievements, hero, profile, gallery, lang }) {
+  const t = I18N[lang];
   const navigate = useNavigate();
+  const [lightbox, setLightbox] = useState(null);
   const [form, setForm] = useState({
     name: "",
     organization: "",
@@ -313,87 +624,123 @@ function PortfolioHome({ achievements, hero, profile }) {
   return (
     <>
       <section className="hero">
-        {hero.heroImage && (
-          <img
-            src={hero.heroImage}
-            alt={hero.highlight}
-            className="hero-bg-img"
-          />
-        )}
+        <HeroBgVideo videoUrl={hero.bannerVideoUrl} lang={lang} />
         <div className="hero-overlay" />
 
         <div className="container">
-          <div className="hero-content">
-            <span className="badge">
-              <Award size={14} /> {hero.badge}
-            </span>
-            <h1>
-              {hero.title}{" "}
-              <span style={{ color: "var(--gold)" }}>{hero.highlight}</span>
-            </h1>
-            <p>{hero.subtitle}</p>
+          <div className={`hero-grid ${hero.heroImage ? "has-portrait" : ""}`}>
+            <div className="hero-content">
+              <span className="badge">
+                <Award size={14} /> {pickLang(lang, hero.badge, hero.badgeEn)}
+              </span>
+              <h1>
+                {pickLang(lang, hero.title, hero.titleEn)}{" "}
+                <span style={{ color: "var(--gold)" }}>
+                  {pickLang(lang, hero.highlight, hero.highlightEn)}
+                </span>
+              </h1>
+              <p>{pickLang(lang, hero.subtitle, hero.subtitleEn)}</p>
 
-            {(hero.tagTitle || hero.tagSub) && (
-              <div className="hero-meta-line">
-                {hero.tagTitle && <strong>{hero.tagTitle}</strong>}
-                {hero.tagSub && <span>{hero.tagSub}</span>}
+              <div className="hero-actions">
+                <a href="#collaborate" className="btn btn-primary">
+                  <Send size={16} /> {t.heroBtnCollab}
+                </a>
+                <Link to="/achievements" className="btn btn-outline">
+                  <Award size={16} /> {t.heroBtnAll} ({achievements.length})
+                </Link>
+              </div>
+
+              <div className="stat-grid">
+                <div className="stat">
+                  <strong>{achievements.length}+</strong>
+                  <span>{t.statAch}</span>
+                </div>
+                <div className="stat">
+                  <strong>2023–2026</strong>
+                  <span>{t.statYears}</span>
+                </div>
+                <div className="stat">
+                  <strong>{t.statCountriesVal}</strong>
+                  <span>{t.statCountries}</span>
+                </div>
+                <div className="stat">
+                  <strong>{t.statTypesVal}</strong>
+                  <span>{t.statTypes}</span>
+                </div>
+              </div>
+            </div>
+
+            {hero.heroImage && (
+              <div className="hero-portrait-card">
+                <img
+                  src={hero.heroImage}
+                  alt={pickLang(lang, hero.highlight, hero.highlightEn)}
+                  className="hero-portrait-img"
+                />
+                {(hero.tagTitle || hero.tagSub) && (
+                  <div className="hero-portrait-caption">
+                    {hero.tagTitle && (
+                      <strong>{pickLang(lang, hero.tagTitle, hero.tagTitleEn)}</strong>
+                    )}
+                    {hero.tagSub && (
+                      <span>{pickLang(lang, hero.tagSub, hero.tagSubEn)}</span>
+                    )}
+                  </div>
+                )}
               </div>
             )}
-
-            <div className="hero-actions">
-              <a href="#collaborate" className="btn btn-primary">
-                <Send size={16} /> Хамтран ажиллах
-              </a>
-              <Link to="/achievements" className="btn btn-outline">
-                <Award size={16} /> Бүх амжилт ({achievements.length})
-              </Link>
-            </div>
-
-            <div className="stat-grid">
-              <div className="stat">
-                <strong>{achievements.length}+</strong>
-                <span>Бүртгэгдсэн амжилт</span>
-              </div>
-              <div className="stat">
-                <strong>2023–2026</strong>
-                <span>Идэвхтэй он жилүүд</span>
-              </div>
-              <div className="stat">
-                <strong>4 улс</strong>
-                <span>Олон улсын тайз</span>
-              </div>
-              <div className="stat">
-                <strong>8 төрөл</strong>
-                <span>Эвент, тэмцээн, ТВ</span>
-              </div>
-            </div>
           </div>
         </div>
       </section>
 
       <section className="section">
         <div className="container">
-          <h2 className="section-title">Хувийн хэрэг ба товч танилцуулга</h2>
-          <p className="section-sub">Сургууль, харьяалал болон уран бүтээлийн товч намтар</p>
+          <h2 className="section-title">{t.bioTitle}</h2>
+          <p className="section-sub">{t.bioSub}</p>
           <div className="card">
             <div className="grid-3" style={{ marginBottom: 16 }}>
               <div>
-                <div style={{ fontSize: "0.8rem", color: "var(--muted)" }}>Овог, нэр / Нас</div>
-                <strong>{profile.fullName} ({profile.age} настай)</strong>
+                <div style={{ fontSize: "0.8rem", color: "var(--muted)" }}>{t.lblNameAge}</div>
+                <strong>
+                  {pickLang(lang, profile.fullName, profile.fullNameEn)} ({profile.age} {t.ageSuffix})
+                </strong>
               </div>
               <div>
-                <div style={{ fontSize: "0.8rem", color: "var(--muted)" }}>Сургууль / Анги</div>
-                <strong>{profile.school} • {profile.grade}</strong>
+                <div style={{ fontSize: "0.8rem", color: "var(--muted)" }}>{t.lblSchoolGrade}</div>
+                <strong>
+                  {pickLang(lang, profile.school, profile.schoolEn)} • {profile.grade}
+                </strong>
               </div>
               <div>
-                <div style={{ fontSize: "0.8rem", color: "var(--muted)" }}>Агентлаг / Клуб</div>
-                <strong>{profile.agency}</strong>
+                <div style={{ fontSize: "0.8rem", color: "var(--muted)" }}>{t.lblAgency}</div>
+                <strong>{pickLang(lang, profile.agency, profile.agencyEn)}</strong>
               </div>
             </div>
-            <p style={{ color: "#e5e7eb" }}>{profile.bio}</p>
+            <p style={{ color: "#e5e7eb" }}>{pickLang(lang, profile.bio, profile.bioEn)}</p>
           </div>
         </div>
       </section>
+
+      {gallery.length > 0 && (
+        <section className="section" style={{ borderTop: "1px solid var(--border)" }}>
+          <div className="container">
+            <h2 className="section-title">{t.galleryTitle}</h2>
+            <p className="section-sub">{t.gallerySub}</p>
+            <div className="personal-gallery-grid">
+              {gallery.map((src, idx) => (
+                <img
+                  key={idx}
+                  src={src}
+                  alt={`${profile.fullName} gallery ${idx + 1}`}
+                  className="personal-gallery-card"
+                  loading="lazy"
+                  onClick={() => setLightbox(src)}
+                />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       <section className="section" style={{ borderTop: "1px solid var(--border)" }}>
         <div className="container">
@@ -408,13 +755,13 @@ function PortfolioHome({ achievements, hero, profile }) {
             }}
           >
             <div>
-              <h2 className="section-title">Онцлох амжилтууд</h2>
+              <h2 className="section-title">{t.featuredTitle}</h2>
               <p className="section-sub" style={{ marginBottom: 0 }}>
-                Дарж дотогш орон бүх мэдээлэл, зургийн цомог болон бичлэгийг үзнэ үү
+                {t.featuredSub}
               </p>
             </div>
             <Link to="/achievements" className="btn btn-outline btn-sm">
-              Бүгдийг харах →
+              {t.viewAll}
             </Link>
           </div>
           <div className="grid-2">
@@ -427,15 +774,17 @@ function PortfolioHome({ achievements, hero, profile }) {
                   onClick={() => navigate(`/achievements/${item.id}`)}
                 >
                   {imgs[0] && (
-                    <img src={imgs[0]} alt={item.title} className="ach-img" />
+                    <img src={imgs[0]} alt={item.title} className="ach-img" loading="lazy" />
                   )}
                   <div className="meta-row">
                     <span className="pill pill-gold">{item.eventDate || item.year}</span>
                     <span className="pill">{getScope(item)}</span>
                     <span className="pill">{item.eventType || "Тэмцээн / Уралдаан"}</span>
                   </div>
-                  <h3>{item.title}</h3>
-                  <p style={{ color: "var(--gold)", fontWeight: 600 }}>{item.award}</p>
+                  <h3>{pickLang(lang, item.title, item.titleEn)}</h3>
+                  <p style={{ color: "var(--gold)", fontWeight: 600 }}>
+                    {pickLang(lang, item.award, item.awardEn)}
+                  </p>
                 </div>
               );
             })}
@@ -451,11 +800,8 @@ function PortfolioHome({ achievements, hero, profile }) {
         <div className="container">
           <div className="grid-2">
             <div>
-              <h2 className="section-title">Холбоо барих & Хамтран ажиллах</h2>
-              <p className="section-sub">
-                Эвент, тоглолт, брэнд хамтын ажиллагаа болон ТВ нэвтрүүлгийн урилгыг
-                доорх сувгуудаар шууд холбогдон өгөх боломжтой.
-              </p>
+              <h2 className="section-title">{t.collabTitle}</h2>
+              <p className="section-sub">{t.collabSub}</p>
 
               <div className="card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
                 <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -466,7 +812,7 @@ function PortfolioHome({ achievements, hero, profile }) {
                       style={{ justifyContent: "flex-start" }}
                     >
                       <Phone size={16} color="var(--gold)" />
-                      <span>Өөрийн утас: <strong>{profile.phone}</strong></span>
+                      <span>{t.ownPhone}: <strong>{profile.phone}</strong></span>
                     </a>
                   )}
 
@@ -477,7 +823,7 @@ function PortfolioHome({ achievements, hero, profile }) {
                       style={{ justifyContent: "flex-start" }}
                     >
                       <Phone size={16} color="var(--gold)" />
-                      <span>Эцэг эхийн утас: <strong>{profile.parentPhone}</strong></span>
+                      <span>{t.parentPhone}: <strong>{profile.parentPhone}</strong></span>
                     </a>
                   )}
 
@@ -495,7 +841,7 @@ function PortfolioHome({ achievements, hero, profile }) {
                       }}
                     >
                       <Mail size={16} color="var(--gold)" />
-                      <span>И-мэйл: <strong>{profile.email}</strong></span>
+                      <span>{t.emailLbl}: <strong>{profile.email}</strong></span>
                     </div>
                   )}
                 </div>
@@ -503,7 +849,7 @@ function PortfolioHome({ achievements, hero, profile }) {
                 {(profile.facebookUrl || profile.instagramUrl || profile.tiktokUrl) && (
                   <div style={{ borderTop: "1px solid var(--border)", paddingTop: 12 }}>
                     <div style={{ fontSize: "0.8rem", color: "var(--muted)", marginBottom: 8 }}>
-                      Сошиал хаягууд
+                      {t.socialsLbl}
                     </div>
                     <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                       {profile.facebookUrl && (
@@ -560,12 +906,12 @@ function PortfolioHome({ achievements, hero, profile }) {
                   className="pill pill-ok"
                   style={{ width: "100%", padding: 10, marginBottom: 14, borderRadius: 10 }}
                 >
-                  Таны санал амжилттай илгээгдлээ!
+                  {t.sentSuccess}
                 </div>
               )}
-              <h3 style={{ marginBottom: 12 }}>Шууд санал илгээх</h3>
+              <h3 style={{ marginBottom: 12 }}>{t.sendProposalTitle}</h3>
               <div className="field">
-                <label>Таны нэр *</label>
+                <label>{t.fName}</label>
                 <input
                   required
                   value={form.name}
@@ -573,14 +919,14 @@ function PortfolioHome({ achievements, hero, profile }) {
                 />
               </div>
               <div className="field">
-                <label>Байгууллага / Төсөл</label>
+                <label>{t.fOrg}</label>
                 <input
                   value={form.organization}
                   onChange={(e) => setForm({ ...form, organization: e.target.value })}
                 />
               </div>
               <div className="field">
-                <label>Утас эсвэл И-мэйл *</label>
+                <label>{t.fContact}</label>
                 <input
                   required
                   value={form.contact}
@@ -588,7 +934,7 @@ function PortfolioHome({ achievements, hero, profile }) {
                 />
               </div>
               <div className="field">
-                <label>Хамтран ажиллах төрөл</label>
+                <label>{t.fType}</label>
                 <select
                   value={form.type}
                   onChange={(e) => setForm({ ...form, type: e.target.value })}
@@ -601,7 +947,7 @@ function PortfolioHome({ achievements, hero, profile }) {
                 </select>
               </div>
               <div className="field">
-                <label>Дэлгэрэнгүй мэдээлэл *</label>
+                <label>{t.fMsg}</label>
                 <textarea
                   required
                   rows={3}
@@ -610,18 +956,25 @@ function PortfolioHome({ achievements, hero, profile }) {
                 />
               </div>
               <button disabled={sending} className="btn btn-primary" style={{ width: "100%" }}>
-                <Send size={16} /> {sending ? "Илгээж байна..." : "Санал илгээх"}
+                <Send size={16} /> {sending ? t.fSending : t.fSend}
               </button>
             </form>
           </div>
         </div>
       </section>
+
+      {lightbox && (
+        <div className="modal-backdrop" onClick={() => setLightbox(null)}>
+          <img src={lightbox} alt="Gallery zoom" className="lightbox-img" />
+        </div>
+      )}
     </>
   );
 }
 
 /* ================= ACHIEVEMENTS LIST ================= */
-function AchievementsPage({ achievements }) {
+function AchievementsPage({ achievements, lang }) {
+  const t = I18N[lang];
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [year, setYear] = useState("Бүгд");
@@ -641,8 +994,10 @@ function AchievementsPage({ achievements }) {
       const q = search.toLowerCase();
       const matchQ =
         !q ||
-        item.title.toLowerCase().includes(q) ||
+        (item.title || "").toLowerCase().includes(q) ||
+        (item.titleEn || "").toLowerCase().includes(q) ||
         (item.award || "").toLowerCase().includes(q) ||
+        (item.awardEn || "").toLowerCase().includes(q) ||
         (item.location || "").toLowerCase().includes(q);
       return matchYear && matchScope && matchType && matchQ;
     });
@@ -651,34 +1006,34 @@ function AchievementsPage({ achievements }) {
   return (
     <section className="section">
       <div className="container">
-        <h1 className="section-title">Амжилтуудын цомог</h1>
+        <h1 className="section-title">{t.achTitle}</h1>
         <p className="section-sub">
-          Нийт {achievements.length} бүртгэл • Шүүсэн: {filtered.length}
+          {t.achTotal} {achievements.length} • {t.achFiltered}: {filtered.length}
         </p>
 
         <div className="filters">
           <input
-            placeholder="Нэр, шагнал, байршлаар хайх..."
+            placeholder={t.searchPh}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
           <select value={year} onChange={(e) => setYear(e.target.value)}>
             {years.map((y) => (
               <option key={y} value={y}>
-                {y === "Бүгд" ? "Бүх он" : `${y} он`}
+                {y === "Бүгд" ? t.allYears : `${y}`}
               </option>
             ))}
           </select>
           <select value={scope} onChange={(e) => setScope(e.target.value)}>
-            <option value="Бүгд">Бүх хамрах хүрээ</option>
+            <option value="Бүгд">{t.allScopes}</option>
             {SCOPES.map((s) => (
               <option key={s} value={s}>{s}</option>
             ))}
           </select>
           <select value={eventType} onChange={(e) => setEventType(e.target.value)}>
-            <option value="Бүгд">Бүх төрөл</option>
-            {EVENT_TYPES.map((t) => (
-              <option key={t} value={t}>{t}</option>
+            <option value="Бүгд">{t.allTypes}</option>
+            {EVENT_TYPES.map((tItem) => (
+              <option key={tItem} value={tItem}>{tItem}</option>
             ))}
           </select>
           <div className="view-toggle">
@@ -710,7 +1065,7 @@ function AchievementsPage({ achievements }) {
                   onClick={() => navigate(`/achievements/${item.id}`)}
                 >
                   {imgs[0] ? (
-                    <img src={imgs[0]} alt={item.title} className="ach-img" />
+                    <img src={imgs[0]} alt={item.title} className="ach-img" loading="lazy" />
                   ) : (
                     <div
                       className="ach-img"
@@ -729,9 +1084,9 @@ function AchievementsPage({ achievements }) {
                     <span className="pill">{getScope(item)}</span>
                     <span className="pill">{item.eventType || "Тэмцээн / Уралдаан"}</span>
                   </div>
-                  <h3>{item.title}</h3>
+                  <h3>{pickLang(lang, item.title, item.titleEn)}</h3>
                   <p style={{ color: "var(--gold)", fontWeight: 600 }}>
-                    {item.award}
+                    {pickLang(lang, item.award, item.awardEn)}
                   </p>
                 </div>
               );
@@ -748,7 +1103,7 @@ function AchievementsPage({ achievements }) {
                   onClick={() => navigate(`/achievements/${item.id}`)}
                 >
                   {imgs[0] ? (
-                    <img src={imgs[0]} alt={item.title} className="list-thumb" />
+                    <img src={imgs[0]} alt={item.title} className="list-thumb" loading="lazy" />
                   ) : (
                     <div className="list-thumb">
                       <ImageIcon size={22} />
@@ -760,13 +1115,15 @@ function AchievementsPage({ achievements }) {
                       <span className="pill">{getScope(item)}</span>
                       <span className="pill">{item.eventType || "Тэмцээн / Уралдаан"}</span>
                     </div>
-                    <h3 style={{ fontSize: "1rem", marginBottom: 2 }}>{item.title}</h3>
+                    <h3 style={{ fontSize: "1rem", marginBottom: 2 }}>
+                      {pickLang(lang, item.title, item.titleEn)}
+                    </h3>
                     <span style={{ color: "var(--gold)", fontWeight: 600, fontSize: "0.9rem" }}>
-                      {item.award}
+                      {pickLang(lang, item.award, item.awardEn)}
                     </span>
                   </div>
                   <div style={{ color: "var(--muted)", fontSize: "0.82rem" }}>
-                    Дэлгэрэнгүй →
+                    {t.detailsArrow}
                   </div>
                 </div>
               );
@@ -779,7 +1136,8 @@ function AchievementsPage({ achievements }) {
 }
 
 /* ================= ACHIEVEMENT DETAIL ================= */
-function AchievementDetail({ achievements }) {
+function AchievementDetail({ achievements, lang }) {
+  const t = I18N[lang];
   const { id } = useParams();
   const [lightbox, setLightbox] = useState(null);
   const item = achievements.find((a) => a.id === id);
@@ -789,21 +1147,22 @@ function AchievementDetail({ achievements }) {
       <section className="section">
         <div className="container">
           <Link to="/achievements" className="btn btn-outline btn-sm" style={{ marginBottom: 16 }}>
-            <ArrowLeft size={15} /> Буцах
+            <ArrowLeft size={15} /> {t.back}
           </Link>
-          <div className="card">Амжилт олдсонгүй.</div>
+          <div className="card">{t.notFound}</div>
         </div>
       </section>
     );
   }
 
   const imgs = getImages(item);
+  const embedUrl = getYouTubeEmbedUrl(item.link);
 
   return (
     <section className="section">
       <div className="container" style={{ maxWidth: 920 }}>
         <Link to="/achievements" className="btn btn-outline btn-sm" style={{ marginBottom: 18 }}>
-          <ArrowLeft size={15} /> Бүх амжилт руу буцах
+          <ArrowLeft size={15} /> {t.backAll}
         </Link>
 
         <div className="card">
@@ -813,20 +1172,31 @@ function AchievementDetail({ achievements }) {
             {item.verified && (
               <span className="pill pill-ok">
                 <CheckCircle2 size={12} style={{ verticalAlign: "middle", marginRight: 4 }} />
-                Баталгаажсан
+                {t.verified}
               </span>
             )}
           </div>
 
           <h1 style={{ fontSize: "clamp(1.5rem, 3.5vw, 2.2rem)", marginBottom: 18 }}>
-            {item.title}
+            {pickLang(lang, item.title, item.titleEn)}
           </h1>
+
+          {embedUrl && (
+            <div className="video-embed-wrap">
+              <iframe
+                src={embedUrl}
+                title={item.title}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+              />
+            </div>
+          )}
 
           <div className="grid-2" style={{ marginBottom: 20, gap: 12 }}>
             <div style={{ background: "var(--bg-soft)", padding: 14, borderRadius: 12 }}>
               <div style={{ fontSize: "0.78rem", color: "var(--muted)", marginBottom: 4 }}>
                 <Tag size={13} style={{ verticalAlign: "middle", marginRight: 5 }} />
-                Төрөл
+                {t.lblType}
               </div>
               <strong>{item.eventType || "Тэмцээн / Уралдаан"}</strong>
             </div>
@@ -834,15 +1204,15 @@ function AchievementDetail({ achievements }) {
             <div style={{ background: "var(--bg-soft)", padding: 14, borderRadius: 12 }}>
               <div style={{ fontSize: "0.78rem", color: "var(--muted)", marginBottom: 4 }}>
                 <Calendar size={13} style={{ verticalAlign: "middle", marginRight: 5 }} />
-                Огноо
+                {t.lblDate}
               </div>
-              <strong>{item.eventDate || `${item.year} он`}</strong>
+              <strong>{item.eventDate || `${item.year}`}</strong>
             </div>
 
             <div style={{ background: "var(--bg-soft)", padding: 14, borderRadius: 12 }}>
               <div style={{ fontSize: "0.78rem", color: "var(--muted)", marginBottom: 4 }}>
                 <Globe size={13} style={{ verticalAlign: "middle", marginRight: 5 }} />
-                Хамрах хүрээ
+                {t.lblScope}
               </div>
               <strong>{getScope(item)}</strong>
             </div>
@@ -850,22 +1220,24 @@ function AchievementDetail({ achievements }) {
             <div style={{ background: "var(--bg-soft)", padding: 14, borderRadius: 12 }}>
               <div style={{ fontSize: "0.78rem", color: "var(--muted)", marginBottom: 4 }}>
                 <Award size={13} style={{ verticalAlign: "middle", marginRight: 5 }} />
-                Авсан шагнал / Үр дүн
+                {t.lblAward}
               </div>
-              <strong style={{ color: "var(--gold)" }}>{item.award}</strong>
+              <strong style={{ color: "var(--gold)" }}>
+                {pickLang(lang, item.award, item.awardEn)}
+              </strong>
             </div>
 
             <div style={{ background: "var(--bg-soft)", padding: 14, borderRadius: 12 }}>
               <div style={{ fontSize: "0.78rem", color: "var(--muted)", marginBottom: 4 }}>
                 <MapPin size={13} style={{ verticalAlign: "middle", marginRight: 5 }} />
-                Байршил / Хаана болсон
+                {t.lblLocation}
               </div>
-              <strong>{item.location || "Тодорхойлоогүй"}</strong>
+              <strong>{pickLang(lang, item.location, item.locationEn) || "—"}</strong>
             </div>
 
             <div style={{ background: "var(--bg-soft)", padding: 14, borderRadius: 12 }}>
               <div style={{ fontSize: "0.78rem", color: "var(--muted)", marginBottom: 4 }}>
-                Ангилал / Чиглэл
+                {t.lblCategory}
               </div>
               <strong>
                 {item.category}
@@ -876,14 +1248,14 @@ function AchievementDetail({ achievements }) {
 
           <div style={{ background: "var(--bg-soft)", padding: 16, borderRadius: 12, marginBottom: 20 }}>
             <div style={{ fontSize: "0.8rem", color: "var(--muted)", marginBottom: 6 }}>
-              Нэмэлт тайлбар, онцлог
+              {t.lblNote}
             </div>
             <p style={{ color: "#e5e7eb" }}>
-              {item.note || "Нэмэлт тайлбар хараахан оруулаагүй байна."}
+              {pickLang(lang, item.note, item.noteEn) || t.noNote}
             </p>
           </div>
 
-          {item.link && (
+          {item.link && !embedUrl && (
             <a
               href={item.link}
               target="_blank"
@@ -891,17 +1263,15 @@ function AchievementDetail({ achievements }) {
               className="btn btn-primary"
               style={{ marginBottom: 22 }}
             >
-              <Video size={17} /> Бичлэг / Холбоос үзэх (YouTube / Drive)
+              <Video size={17} /> {t.watchLink}
               <ExternalLink size={15} />
             </a>
           )}
 
           <div style={{ borderTop: "1px solid var(--border)", paddingTop: 18 }}>
-            <h3 style={{ marginBottom: 6 }}>Зургийн цомог ({imgs.length}/5)</h3>
+            <h3 style={{ marginBottom: 6 }}>{t.albumTitle} ({imgs.length}/5)</h3>
             {imgs.length === 0 ? (
-              <p style={{ color: "var(--muted)" }}>
-                Энэ амжилтад одоогоор зураг оруулаагүй байна.
-              </p>
+              <p style={{ color: "var(--muted)" }}>{t.noPhotos}</p>
             ) : (
               <div className="gallery-grid">
                 {imgs.map((src, idx) => (
@@ -910,6 +1280,7 @@ function AchievementDetail({ achievements }) {
                     src={src}
                     alt={`${item.title} - ${idx + 1}`}
                     className="gallery-thumb"
+                    loading="lazy"
                     onClick={() => setLightbox(src)}
                   />
                 ))}
@@ -936,6 +1307,8 @@ function AdminPanel({
   reloadHero,
   profile,
   reloadProfile,
+  gallery,
+  reloadGallery,
 }) {
   const [user, setUser] = useState(null);
   const [checking, setChecking] = useState(true);
@@ -946,24 +1319,30 @@ function AdminPanel({
   const [editing, setEditing] = useState(null);
   const [editingHero, setEditingHero] = useState(false);
   const [editingProfile, setEditingProfile] = useState(false);
+  const [editingGallery, setEditingGallery] = useState(false);
   const [previewPdf, setPreviewPdf] = useState(false);
   const [heroForm, setHeroForm] = useState(hero);
   const [profileForm, setProfileForm] = useState(profile);
+  const [galleryForm, setGalleryForm] = useState(gallery);
   const [uploadingImg, setUploadingImg] = useState(false);
   const [seeding, setSeeding] = useState(false);
 
   const emptyForm = {
     eventType: "Тэмцээн / Уралдаан",
     title: "",
+    titleEn: "",
     eventDate: "2026-12-28",
     year: 2026,
     scope: "Улсын хэмжээнд",
     location: "",
+    locationEn: "",
     category: "Үндэсний бүжиг",
     type: "",
     award: "",
+    awardEn: "",
     link: "",
     note: "",
+    noteEn: "",
     images: [],
     verified: true,
   };
@@ -976,6 +1355,10 @@ function AdminPanel({
   useEffect(() => {
     setProfileForm(profile);
   }, [profile]);
+
+  useEffect(() => {
+    setGalleryForm(gallery);
+  }, [gallery]);
 
   useEffect(() => {
     return onAuthStateChanged(auth, (u) => {
@@ -1075,6 +1458,48 @@ function AdminPanel({
     }
   };
 
+  const handlePersonalGalleryPick = async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    const remaining = 12 - galleryForm.length;
+    if (remaining <= 0) {
+      alert("Хувийн галерейд дээд тал нь 12 зураг оруулах боломжтой.");
+      return;
+    }
+    setUploadingImg(true);
+    try {
+      const toProcess = files.slice(0, remaining);
+      const compressed = [];
+      for (const f of toProcess) {
+        const b64 = await compressImageToBase64(f, {
+          maxWidth: 900,
+          maxHeight: 1100,
+          quality: 0.7,
+          maxBytes: 140000,
+        });
+        compressed.push(b64);
+      }
+      setGalleryForm((prev) => [...prev, ...compressed].slice(0, 12));
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setUploadingImg(false);
+      e.target.value = "";
+    }
+  };
+
+  const handleSaveGallery = async (e) => {
+    e.preventDefault();
+    try {
+      await setDoc(doc(db, "site_settings", "gallery"), { images: galleryForm });
+      await reloadGallery();
+      setEditingGallery(false);
+      alert("Хувийн галерей амжилттай хадгалагдлаа!");
+    } catch (err) {
+      alert("Хадгалахад алдаа гарлаа: " + err.message);
+    }
+  };
+
   const handleHeroImagePick = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -1100,7 +1525,7 @@ function AdminPanel({
       await setDoc(doc(db, "site_settings", "hero"), heroForm, { merge: true });
       await reloadHero();
       setEditingHero(false);
-      alert("Hero нүүр хэсэг амжилттай шинэчлэгдлээ!");
+      alert("Hero нүүр хэсэг болон Showreel видео амжилттай шинэчлэгдлээ!");
     } catch (err) {
       alert("Алдаа: " + err.message);
     }
@@ -1127,15 +1552,19 @@ function AdminPanel({
       const payload = {
         eventType: form.eventType,
         title: form.title,
+        titleEn: form.titleEn || "",
         eventDate: form.eventDate || "",
         year: parsedYear || 2026,
         scope: form.scope,
         location: form.location,
+        locationEn: form.locationEn || "",
         category: form.category,
         type: form.type,
         award: form.award,
+        awardEn: form.awardEn || "",
         link: form.link,
         note: form.note,
+        noteEn: form.noteEn || "",
         images: form.images,
         imageUrl: form.images[0] || "",
         verified: !!form.verified,
@@ -1243,11 +1672,14 @@ function AdminPanel({
               </button>
             </div>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <button className="btn btn-outline btn-sm" onClick={() => setEditingGallery(true)}>
+                <Images size={15} /> Хувийн галерей ({gallery.length}/12)
+              </button>
               <button className="btn btn-outline btn-sm" onClick={() => setEditingProfile(true)}>
                 <User size={15} /> Хувийн хэрэг / Холбоо барих
               </button>
               <button className="btn btn-outline btn-sm" onClick={() => setEditingHero(true)}>
-                <Settings size={15} /> Hero нүүр засах
+                <Settings size={15} /> Hero нүүр & Баннер
               </button>
               <button className="btn btn-outline btn-sm" onClick={() => setPreviewPdf(true)}>
                 <Eye size={15} /> PDF урьдчилж харах
@@ -1317,13 +1749,20 @@ function AdminPanel({
                           <td>{getScope(item)}</td>
                           <td>
                             <strong>{item.title}</strong>
-                            {item.location && (
-                              <div style={{ fontSize: "0.78rem", color: "var(--muted)" }}>
-                                {item.location}
+                            {item.titleEn && (
+                              <div style={{ fontSize: "0.78rem", color: "#93c5fd" }}>
+                                EN: {item.titleEn}
                               </div>
                             )}
                           </td>
-                          <td style={{ color: "var(--gold)" }}>{item.award}</td>
+                          <td style={{ color: "var(--gold)" }}>
+                            {item.award}
+                            {item.awardEn && (
+                              <div style={{ fontSize: "0.78rem", color: "#93c5fd" }}>
+                                EN: {item.awardEn}
+                              </div>
+                            )}
+                          </td>
                           <td>{imgs.length}/5</td>
                           <td>
                             <div style={{ display: "flex", gap: 6 }}>
@@ -1333,16 +1772,20 @@ function AdminPanel({
                                   setEditing(item);
                                   setForm({
                                     eventType: item.eventType || "Тэмцээн / Уралдаан",
-                                    title: item.title,
+                                    title: item.title || "",
+                                    titleEn: item.titleEn || "",
                                     eventDate: item.eventDate || `${item.year}-01-01`,
                                     year: item.year,
                                     scope: getScope(item),
                                     location: item.location || "",
+                                    locationEn: item.locationEn || "",
                                     category: item.category || "Үндэсний бүжиг",
                                     type: item.type || "",
                                     award: item.award || "",
+                                    awardEn: item.awardEn || "",
                                     link: item.link || "",
                                     note: item.note || "",
+                                    noteEn: item.noteEn || "",
                                     images: imgs,
                                     verified: !!item.verified,
                                   });
@@ -1387,6 +1830,58 @@ function AdminPanel({
             </div>
           )}
 
+          {editingGallery && (
+            <div className="modal-backdrop" onClick={() => setEditingGallery(false)}>
+              <form
+                className="modal"
+                onClick={(e) => e.stopPropagation()}
+                onSubmit={handleSaveGallery}
+              >
+                <h3 style={{ marginBottom: 8 }}>Хувийн галерей ({galleryForm.length}/12)</h3>
+                <p style={{ fontSize: "0.86rem", color: "var(--muted)", marginBottom: 14 }}>
+                  Студийн хөрөг, тайзны ард болон бэлтгэлийн үеийн зургуудаа энд нэмнэ үү.
+                </p>
+                <div className="field">
+                  {galleryForm.length < 12 && (
+                    <input
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      onChange={handlePersonalGalleryPick}
+                    />
+                  )}
+                  {uploadingImg && (
+                    <p style={{ fontSize: "0.82rem", marginTop: 4 }}>Зураг шахаж байна...</p>
+                  )}
+                  <div className="thumb-row" style={{ marginTop: 14 }}>
+                    {galleryForm.map((src, i) => (
+                      <div key={i} className="thumb-box">
+                        <img src={src} alt="" />
+                        <button
+                          type="button"
+                          className="thumb-remove"
+                          onClick={() =>
+                            setGalleryForm((prev) => prev.filter((_, idx) => idx !== i))
+                          }
+                        >
+                          <X size={13} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
+                  <button type="button" className="btn btn-outline" onClick={() => setEditingGallery(false)}>
+                    Болих
+                  </button>
+                  <button type="submit" className="btn btn-primary">
+                    Хадгалах
+                  </button>
+                </div>
+              </form>
+            </div>
+          )}
+
           {previewPdf && (
             <div className="modal-backdrop" onClick={() => setPreviewPdf(false)}>
               <div
@@ -1428,7 +1923,7 @@ function AdminPanel({
                 onClick={(e) => e.stopPropagation()}
                 onSubmit={handleSaveProfile}
               >
-                <h3 style={{ marginBottom: 14 }}>Хувийн хэрэг & Холбоо барих мэдээлэл</h3>
+                <h3 style={{ marginBottom: 14 }}>Хувийн хэрэг & Холбоо барих (MN / EN)</h3>
                 <div className="field">
                   <label>Баримт бичгийн байгууллагын нэр (PDF дээд мөр)</label>
                   <input
@@ -1443,9 +1938,11 @@ function AdminPanel({
                     onChange={(e) => setProfileForm({ ...profileForm, documentTitle: e.target.value })}
                   />
                 </div>
+
+                <div className="field-group-label">Монгол мэдээлэл (MN)</div>
                 <div className="grid-2">
                   <div className="field">
-                    <label>Овог, нэр</label>
+                    <label>Овог, нэр (MN)</label>
                     <input
                       value={profileForm.fullName}
                       onChange={(e) => setProfileForm({ ...profileForm, fullName: e.target.value })}
@@ -1461,7 +1958,7 @@ function AdminPanel({
                 </div>
                 <div className="grid-2">
                   <div className="field">
-                    <label>Сургууль</label>
+                    <label>Сургууль (MN)</label>
                     <input
                       value={profileForm.school}
                       onChange={(e) => setProfileForm({ ...profileForm, school: e.target.value })}
@@ -1476,13 +1973,56 @@ function AdminPanel({
                   </div>
                 </div>
                 <div className="field">
-                  <label>Агентлаг / Клуб / Хамтлаг</label>
+                  <label>Агентлаг / Клуб (MN)</label>
                   <input
                     value={profileForm.agency}
                     onChange={(e) => setProfileForm({ ...profileForm, agency: e.target.value })}
                   />
                 </div>
+                <div className="field">
+                  <label>Товч намтар / Танилцуулга (MN)</label>
+                  <textarea
+                    rows={3}
+                    value={profileForm.bio}
+                    onChange={(e) => setProfileForm({ ...profileForm, bio: e.target.value })}
+                  />
+                </div>
 
+                <div className="field-group-label">Англи орчуулга (EN — заавал биш)</div>
+                <div className="field">
+                  <label>Full Name (EN)</label>
+                  <input
+                    placeholder="Ochirpurev Chinguun"
+                    value={profileForm.fullNameEn || ""}
+                    onChange={(e) => setProfileForm({ ...profileForm, fullNameEn: e.target.value })}
+                  />
+                </div>
+                <div className="grid-2">
+                  <div className="field">
+                    <label>School (EN)</label>
+                    <input
+                      value={profileForm.schoolEn || ""}
+                      onChange={(e) => setProfileForm({ ...profileForm, schoolEn: e.target.value })}
+                    />
+                  </div>
+                  <div className="field">
+                    <label>Agency / Club (EN)</label>
+                    <input
+                      value={profileForm.agencyEn || ""}
+                      onChange={(e) => setProfileForm({ ...profileForm, agencyEn: e.target.value })}
+                    />
+                  </div>
+                </div>
+                <div className="field">
+                  <label>Biography (EN)</label>
+                  <textarea
+                    rows={3}
+                    value={profileForm.bioEn || ""}
+                    onChange={(e) => setProfileForm({ ...profileForm, bioEn: e.target.value })}
+                  />
+                </div>
+
+                <div className="field-group-label">Холбоо барих</div>
                 <div className="grid-2">
                   <div className="field">
                     <label>1. Өөрийн утас (шууд залгана)</label>
@@ -1501,7 +2041,6 @@ function AdminPanel({
                     />
                   </div>
                 </div>
-
                 <div className="field">
                   <label>И-мэйл хаяг</label>
                   <input
@@ -1510,7 +2049,6 @@ function AdminPanel({
                     onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })}
                   />
                 </div>
-
                 <div className="field">
                   <label>Facebook профайл линк</label>
                   <input
@@ -1519,7 +2057,6 @@ function AdminPanel({
                     onChange={(e) => setProfileForm({ ...profileForm, facebookUrl: e.target.value })}
                   />
                 </div>
-
                 <div className="grid-2">
                   <div className="field">
                     <label>Instagram профайл линк</label>
@@ -1539,14 +2076,6 @@ function AdminPanel({
                   </div>
                 </div>
 
-                <div className="field">
-                  <label>Товч намтар / Танилцуулга</label>
-                  <textarea
-                    rows={4}
-                    value={profileForm.bio}
-                    onChange={(e) => setProfileForm({ ...profileForm, bio: e.target.value })}
-                  />
-                </div>
                 <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
                   <button type="button" className="btn btn-outline" onClick={() => setEditingProfile(false)}>
                     Болих
@@ -1577,8 +2106,8 @@ function AdminPanel({
                       value={form.eventType}
                       onChange={(e) => setForm({ ...form, eventType: e.target.value })}
                     >
-                      {EVENT_TYPES.map((t) => (
-                        <option key={t}>{t}</option>
+                      {EVENT_TYPES.map((tItem) => (
+                        <option key={tItem}>{tItem}</option>
                       ))}
                     </select>
                   </div>
@@ -1593,15 +2122,15 @@ function AdminPanel({
                   </div>
                 </div>
 
+                <div className="field-group-label">Монгол мэдээлэл (MN)</div>
                 <div className="field">
-                  <label>Эвентийн / тэмцээний нэр *</label>
+                  <label>Эвентийн / тэмцээний нэр (MN) *</label>
                   <input
                     required
                     value={form.title}
                     onChange={(e) => setForm({ ...form, title: e.target.value })}
                   />
                 </div>
-
                 <div className="grid-2">
                   <div className="field">
                     <label>Хамрах хүрээ *</label>
@@ -1615,14 +2144,13 @@ function AdminPanel({
                     </select>
                   </div>
                   <div className="field">
-                    <label>Байршил (Хаана болсон)</label>
+                    <label>Байршил (MN)</label>
                     <input
                       value={form.location}
                       onChange={(e) => setForm({ ...form, location: e.target.value })}
                     />
                   </div>
                 </div>
-
                 <div className="grid-2">
                   <div className="field">
                     <label>Чиглэл</label>
@@ -1643,30 +2171,66 @@ function AdminPanel({
                     />
                   </div>
                 </div>
-
                 <div className="field">
-                  <label>Авсан шагнал / Үр дүн *</label>
+                  <label>Авсан шагнал / Үр дүн (MN) *</label>
                   <input
                     required
                     value={form.award}
                     onChange={(e) => setForm({ ...form, award: e.target.value })}
                   />
                 </div>
-
                 <div className="field">
-                  <label>Холбоос (YouTube / Google Drive)</label>
-                  <input
-                    value={form.link}
-                    onChange={(e) => setForm({ ...form, link: e.target.value })}
+                  <label>Нэмэлт тайлбар (MN)</label>
+                  <textarea
+                    rows={2}
+                    value={form.note}
+                    onChange={(e) => setForm({ ...form, note: e.target.value })}
                   />
                 </div>
 
+                <div className="field-group-label">Англи орчуулга (EN — заавал биш)</div>
                 <div className="field">
-                  <label>Нэмэлт тайлбар</label>
+                  <label>Event / Competition Title (EN)</label>
+                  <input
+                    placeholder="e.g. International Dance Festival"
+                    value={form.titleEn}
+                    onChange={(e) => setForm({ ...form, titleEn: e.target.value })}
+                  />
+                </div>
+                <div className="grid-2">
+                  <div className="field">
+                    <label>Award / Result (EN)</label>
+                    <input
+                      placeholder="e.g. Grand Prix / Gold Cup"
+                      value={form.awardEn}
+                      onChange={(e) => setForm({ ...form, awardEn: e.target.value })}
+                    />
+                  </div>
+                  <div className="field">
+                    <label>Location (EN)</label>
+                    <input
+                      placeholder="e.g. Seoul, South Korea"
+                      value={form.locationEn}
+                      onChange={(e) => setForm({ ...form, locationEn: e.target.value })}
+                    />
+                  </div>
+                </div>
+                <div className="field">
+                  <label>Notes (EN)</label>
                   <textarea
-                    rows={3}
-                    value={form.note}
-                    onChange={(e) => setForm({ ...form, note: e.target.value })}
+                    rows={2}
+                    value={form.noteEn}
+                    onChange={(e) => setForm({ ...form, noteEn: e.target.value })}
+                  />
+                </div>
+
+                <div className="field-group-label">Бичлэг ба зураг</div>
+                <div className="field">
+                  <label>Бичлэгийн холбоос (YouTube линк тавибал сайт дотроо шууд тоглоно)</label>
+                  <input
+                    placeholder="https://www.youtube.com/watch?v=... эсвэл https://youtu.be/..."
+                    value={form.link}
+                    onChange={(e) => setForm({ ...form, link: e.target.value })}
                   />
                 </div>
 
@@ -1733,9 +2297,11 @@ function AdminPanel({
                 onClick={(e) => e.stopPropagation()}
                 onSubmit={handleSaveHero}
               >
-                <h3 style={{ marginBottom: 14 }}>Hero нүүр хэсэг засах</h3>
+                <h3 style={{ marginBottom: 14 }}>Hero нүүр & Background видео (MN / EN)</h3>
+
+                <div className="field-group-label">Монгол мэдээлэл (MN)</div>
                 <div className="field">
-                  <label>Дээд жижиг шошго (Badge)</label>
+                  <label>Дээд жижиг шошго / Badge (MN)</label>
                   <input
                     value={heroForm.badge}
                     onChange={(e) => setHeroForm({ ...heroForm, badge: e.target.value })}
@@ -1743,14 +2309,14 @@ function AdminPanel({
                 </div>
                 <div className="grid-2">
                   <div className="field">
-                    <label>Гарчиг (Эхний үг)</label>
+                    <label>Гарчиг - Эхний үг (MN)</label>
                     <input
                       value={heroForm.title}
                       onChange={(e) => setHeroForm({ ...heroForm, title: e.target.value })}
                     />
                   </div>
                   <div className="field">
-                    <label>Алтан өнгөтэй нэр</label>
+                    <label>Алтан өнгөтэй нэр (MN)</label>
                     <input
                       value={heroForm.highlight}
                       onChange={(e) => setHeroForm({ ...heroForm, highlight: e.target.value })}
@@ -1758,7 +2324,7 @@ function AdminPanel({
                   </div>
                 </div>
                 <div className="field">
-                  <label>Товч танилцуулга</label>
+                  <label>Товч танилцуулга (MN)</label>
                   <textarea
                     rows={3}
                     value={heroForm.subtitle}
@@ -1767,22 +2333,86 @@ function AdminPanel({
                 </div>
                 <div className="grid-2">
                   <div className="field">
-                    <label>Дэд гарчиг (жишээ нь: Олон улсын наадмын ялагч)</label>
+                    <label>Дэд гарчиг (MN)</label>
                     <input
                       value={heroForm.tagTitle}
                       onChange={(e) => setHeroForm({ ...heroForm, tagTitle: e.target.value })}
                     />
                   </div>
                   <div className="field">
-                    <label>Жижиг текст (жишээ нь: БНСУ • Шанхай)</label>
+                    <label>Жижиг текст (MN)</label>
                     <input
                       value={heroForm.tagSub}
                       onChange={(e) => setHeroForm({ ...heroForm, tagSub: e.target.value })}
                     />
                   </div>
                 </div>
+
+                <div className="field-group-label">Англи орчуулга (EN — заавал биш)</div>
                 <div className="field">
-                  <label>Нүүр арын зураг (Hero Background & PDF цээж зураг)</label>
+                  <label>Badge (EN)</label>
+                  <input
+                    placeholder="14 y/o • Mongolian dancer & stage performer"
+                    value={heroForm.badgeEn || ""}
+                    onChange={(e) => setHeroForm({ ...heroForm, badgeEn: e.target.value })}
+                  />
+                </div>
+                <div className="grid-2">
+                  <div className="field">
+                    <label>Title (EN)</label>
+                    <input
+                      placeholder="Ochirpurev"
+                      value={heroForm.titleEn || ""}
+                      onChange={(e) => setHeroForm({ ...heroForm, titleEn: e.target.value })}
+                    />
+                  </div>
+                  <div className="field">
+                    <label>Highlight Name (EN)</label>
+                    <input
+                      placeholder="Chinguun"
+                      value={heroForm.highlightEn || ""}
+                      onChange={(e) => setHeroForm({ ...heroForm, highlightEn: e.target.value })}
+                    />
+                  </div>
+                </div>
+                <div className="field">
+                  <label>Subtitle (EN)</label>
+                  <textarea
+                    rows={3}
+                    value={heroForm.subtitleEn || ""}
+                    onChange={(e) => setHeroForm({ ...heroForm, subtitleEn: e.target.value })}
+                  />
+                </div>
+                <div className="grid-2">
+                  <div className="field">
+                    <label>Tag Title (EN)</label>
+                    <input
+                      placeholder="International Festival Winner"
+                      value={heroForm.tagTitleEn || ""}
+                      onChange={(e) => setHeroForm({ ...heroForm, tagTitleEn: e.target.value })}
+                    />
+                  </div>
+                  <div className="field">
+                    <label>Tag Subtitle (EN)</label>
+                    <input
+                      placeholder="Korea • Shanghai • Hohhot • Bali"
+                      value={heroForm.tagSubEn || ""}
+                      onChange={(e) => setHeroForm({ ...heroForm, tagSubEn: e.target.value })}
+                    />
+                  </div>
+                </div>
+
+                <div className="field-group-label">YouTube Background Видео & Хөрөг зураг</div>
+                <div className="field">
+                  <label>Background YouTube бичлэгийн линк (Бүдэг, тасралтгүй loop, дуу нээх/хаах товчтой)</label>
+                  <input
+                    placeholder="https://www.youtube.com/watch?v=... эсвэл https://youtu.be/..."
+                    value={heroForm.bannerVideoUrl || ""}
+                    onChange={(e) => setHeroForm({ ...heroForm, bannerVideoUrl: e.target.value })}
+                  />
+                </div>
+                <div className="field">
+                  <label>Хөрөг зураг (Portrait Card & PDF цээж зураг)</label>
                   <input type="file" accept="image/*" onChange={handleHeroImagePick} />
                   {heroForm.heroImage && (
                     <img
@@ -1798,6 +2428,7 @@ function AdminPanel({
                     />
                   )}
                 </div>
+
                 <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
                   <button type="button" className="btn btn-outline" onClick={() => setEditingHero(false)}>
                     Болих
@@ -1820,6 +2451,13 @@ function AppRoutes() {
   const [achievements, setAchievements] = useState(initialAchievements);
   const [hero, setHero] = useState(DEFAULT_HERO);
   const [profile, setProfile] = useState(DEFAULT_PROFILE);
+  const [gallery, setGallery] = useState([]);
+  const [lang, setLang] = useState(() => localStorage.getItem("portfolio_lang") || "mn");
+
+  const handleSetLang = (next) => {
+    setLang(next);
+    localStorage.setItem("portfolio_lang", next);
+  };
 
   const loadAchievements = async () => {
     try {
@@ -1872,15 +2510,29 @@ function AppRoutes() {
     }
   };
 
+  const loadGallery = async () => {
+    try {
+      const snap = await getDoc(doc(db, "site_settings", "gallery"));
+      if (snap.exists() && Array.isArray(snap.data().images)) {
+        setGallery(snap.data().images);
+      }
+    } catch (err) {
+      console.error("Firestore gallery уншихад алдаа:", err);
+    }
+  };
+
   useEffect(() => {
     loadAchievements();
     loadHero();
     loadProfile();
+    loadGallery();
   }, []);
+
+  const t = I18N[lang];
 
   return (
     <>
-      <Navbar />
+      <Navbar lang={lang} setLang={handleSetLang} />
       <Routes>
         {APP_MODE === "admin" ? (
           <>
@@ -1894,6 +2546,8 @@ function AppRoutes() {
                   reloadHero={loadHero}
                   profile={profile}
                   reloadProfile={loadProfile}
+                  gallery={gallery}
+                  reloadGallery={loadGallery}
                 />
               }
             />
@@ -1904,16 +2558,18 @@ function AppRoutes() {
                   achievements={achievements}
                   hero={hero}
                   profile={profile}
+                  gallery={gallery}
+                  lang={lang}
                 />
               }
             />
             <Route
               path="/achievements"
-              element={<AchievementsPage achievements={achievements} />}
+              element={<AchievementsPage achievements={achievements} lang={lang} />}
             />
             <Route
               path="/achievements/:id"
-              element={<AchievementDetail achievements={achievements} />}
+              element={<AchievementDetail achievements={achievements} lang={lang} />}
             />
           </>
         ) : (
@@ -1925,23 +2581,25 @@ function AppRoutes() {
                   achievements={achievements}
                   hero={hero}
                   profile={profile}
+                  gallery={gallery}
+                  lang={lang}
                 />
               }
             />
             <Route
               path="/achievements"
-              element={<AchievementsPage achievements={achievements} />}
+              element={<AchievementsPage achievements={achievements} lang={lang} />}
             />
             <Route
               path="/achievements/:id"
-              element={<AchievementDetail achievements={achievements} />}
+              element={<AchievementDetail achievements={achievements} lang={lang} />}
             />
           </>
         )}
       </Routes>
       <footer className="footer">
         <div className="container">
-          © {new Date().getFullYear()} Очирпүрэвийн Чингүүн — Албан ёсны портфолио
+          © {new Date().getFullYear()} {t.footerText}
         </div>
       </footer>
     </>

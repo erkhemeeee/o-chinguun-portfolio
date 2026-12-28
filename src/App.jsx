@@ -239,7 +239,7 @@ function Navbar() {
           {APP_MODE === "admin" ? (
             <>
               <Link to="/">Удирдлага</Link>
-              <Link to="/preview">Портфолио үзэх</Link>
+              <Link to="/preview">Нүүр</Link>
               <Link to="/achievements">Амжилтууд</Link>
               <span className="pill pill-gold">Admin</span>
             </>
@@ -313,64 +313,58 @@ function PortfolioHome({ achievements, hero, profile }) {
   return (
     <>
       <section className="hero">
-        <div className="container">
-          <div className="hero-grid">
-            <div>
-              <span className="badge">
-                <Award size={14} /> {hero.badge}
-              </span>
-              <h1>
-                {hero.title}{" "}
-                <span style={{ color: "var(--gold)" }}>{hero.highlight}</span>
-              </h1>
-              <p>{hero.subtitle}</p>
-              <div className="hero-actions">
-                <a href="#collaborate" className="btn btn-primary">
-                  <Send size={16} /> Хамтран ажиллах
-                </a>
-                <Link to="/achievements" className="btn btn-outline">
-                  <Award size={16} /> Бүх амжилт ({achievements.length})
-                </Link>
-              </div>
+        {hero.heroImage && (
+          <img
+            src={hero.heroImage}
+            alt={hero.highlight}
+            className="hero-bg-img"
+          />
+        )}
+        <div className="hero-overlay" />
 
-              <div className="stat-grid">
-                <div className="stat">
-                  <strong>{achievements.length}+</strong>
-                  <span>Бүртгэгдсэн амжилт</span>
-                </div>
-                <div className="stat">
-                  <strong>2023–2026</strong>
-                  <span>Идэвхтэй он жилүүд</span>
-                </div>
-                <div className="stat">
-                  <strong>4 улс</strong>
-                  <span>Олон улсын тайз</span>
-                </div>
-                <div className="stat">
-                  <strong>8 төрөл</strong>
-                  <span>Эвент, тэмцээн, ТВ</span>
-                </div>
+        <div className="container">
+          <div className="hero-content">
+            <span className="badge">
+              <Award size={14} /> {hero.badge}
+            </span>
+            <h1>
+              {hero.title}{" "}
+              <span style={{ color: "var(--gold)" }}>{hero.highlight}</span>
+            </h1>
+            <p>{hero.subtitle}</p>
+
+            {(hero.tagTitle || hero.tagSub) && (
+              <div className="hero-meta-line">
+                {hero.tagTitle && <strong>{hero.tagTitle}</strong>}
+                {hero.tagSub && <span>{hero.tagSub}</span>}
               </div>
+            )}
+
+            <div className="hero-actions">
+              <a href="#collaborate" className="btn btn-primary">
+                <Send size={16} /> Хамтран ажиллах
+              </a>
+              <Link to="/achievements" className="btn btn-outline">
+                <Award size={16} /> Бүх амжилт ({achievements.length})
+              </Link>
             </div>
 
-            <div className="hero-visual">
-              <div className="hero-visual-inner">
-                {hero.heroImage ? (
-                  <img src={hero.heroImage} alt={hero.highlight} />
-                ) : (
-                  <>
-                    <Award size={48} color="var(--gold)" style={{ marginBottom: 10 }} />
-                    <span style={{ fontSize: "0.88rem" }}>Хөрөг зураг оруулаагүй</span>
-                  </>
-                )}
-                <div className="hero-float-tag">
-                  <strong style={{ display: "block", color: "var(--gold-light)" }}>
-                    {hero.tagTitle}
-                  </strong>
-                  <span style={{ color: "#cbd5e1", fontSize: "0.78rem" }}>
-                    {hero.tagSub}
-                  </span>
-                </div>
+            <div className="stat-grid">
+              <div className="stat">
+                <strong>{achievements.length}+</strong>
+                <span>Бүртгэгдсэн амжилт</span>
+              </div>
+              <div className="stat">
+                <strong>2023–2026</strong>
+                <span>Идэвхтэй он жилүүд</span>
+              </div>
+              <div className="stat">
+                <strong>4 улс</strong>
+                <span>Олон улсын тайз</span>
+              </div>
+              <div className="stat">
+                <strong>8 төрөл</strong>
+                <span>Эвент, тэмцээн, ТВ</span>
               </div>
             </div>
           </div>
@@ -463,7 +457,6 @@ function PortfolioHome({ achievements, hero, profile }) {
                 доорх сувгуудаар шууд холбогдон өгөх боломжтой.
               </p>
 
-              {/* Албан ёсны холбоо барих мэдээлэл */}
               <div className="card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
                 <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                   {profile.phone && (
@@ -554,7 +547,7 @@ function PortfolioHome({ achievements, hero, profile }) {
                   !profile.instagramUrl &&
                   !profile.tiktokUrl && (
                     <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
-                      Admin хэсгийн <strong>"Хувийн хэрэг засах"</strong> цэснээс утас, и-мэйл
+                      Admin хэсгийн <strong>"Хувийн хэрэг / Холбоо барих"</strong> цэснээс утас, и-мэйл
                       болон FB / IG / TikTok линкээ оруулна уу.
                     </p>
                   )}
@@ -1774,14 +1767,14 @@ function AdminPanel({
                 </div>
                 <div className="grid-2">
                   <div className="field">
-                    <label>Зургийн доод гарчиг</label>
+                    <label>Дэд гарчиг (жишээ нь: Олон улсын наадмын ялагч)</label>
                     <input
                       value={heroForm.tagTitle}
                       onChange={(e) => setHeroForm({ ...heroForm, tagTitle: e.target.value })}
                     />
                   </div>
                   <div className="field">
-                    <label>Зургийн доод жижиг текст</label>
+                    <label>Жижиг текст (жишээ нь: БНСУ • Шанхай)</label>
                     <input
                       value={heroForm.tagSub}
                       onChange={(e) => setHeroForm({ ...heroForm, tagSub: e.target.value })}
@@ -1789,7 +1782,7 @@ function AdminPanel({
                   </div>
                 </div>
                 <div className="field">
-                  <label>Нүүр хөрөг зураг (PDF дээр цээж зураг болж орно)</label>
+                  <label>Нүүр арын зураг (Hero Background & PDF цээж зураг)</label>
                   <input type="file" accept="image/*" onChange={handleHeroImagePick} />
                   {heroForm.heroImage && (
                     <img
